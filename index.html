@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Эксперимент с праймингом — Отец / Мать</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  background: #f5f5f2;
+  color: #1a1a18;
+  min-height: 100vh;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 2rem 1rem;
+}
+#app {
+  width: 100%;
+  max-width: 560px;
+}
+.block-bar { display: flex; gap: 6px; margin-bottom: 1.5rem; }
+.block-pip {
+  flex: 1; height: 4px; border-radius: 2px;
+  background: #d3d1c7; transition: background 0.3s;
+}
+.block-pip.active { background: #1a1a18; }
+.block-pip.done { background: #888780; }
+.block-label {
+  font-size: 11px; color: #888780; letter-spacing: 0.06em;
+  text-transform: uppercase; margin-bottom: 4px;
+}
+.block-name {
+  font-size: 14px; font-weight: 500; color: #444441;
+  margin-bottom: 1.5rem; line-height: 1.4;
+}
+.phrase-card {
+  background: #fff;
+  border: 0.5px solid #d3d1c7;
+  border-radius: 12px;
+  padding: 2rem 1.5rem;
+  margin-bottom: 1.5rem;
+  min-height: 120px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.phrase-text {
+  font-size: 22px;
+  font-weight: 400;
+  color: #1a1a18;
+  line-height: 1.5;
+  text-align: center;
+  font-family: Georgia, 'Times New Roman', serif;
+}
+.phrase-text.rest {
+  font-size: 16px;
+  color: #888780;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
+.phrase-text.idle {
+  font-size: 16px;
+  color: #b4b2a9;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
+.timer-wrap { text-align: center; margin-bottom: 1.5rem; }
+.timer-num {
+  font-size: 36px; font-weight: 400; color: #1a1a18;
+  font-variant-numeric: tabular-nums; line-height: 1;
+}
+.timer-sub { font-size: 12px; color: #888780; margin-top: 4px; }
+.progress-row {
+  display: flex; justify-content: space-between;
+  align-items: center; margin-bottom: 1rem;
+}
+.progress-dots { display: flex; gap: 5px; flex-wrap: wrap; }
+.dot {
+  width: 7px; height: 7px; border-radius: 50%;
+  background: #d3d1c7; transition: background 0.3s;
+}
+.dot.done { background: #888780; }
+.dot.active { background: #1a1a18; }
+.progress-count { font-size: 12px; color: #888780; }
+.controls { display: flex; gap: 8px; }
+.btn-main {
+  flex: 1; padding: 12px;
+  font-size: 15px; font-weight: 500;
+  cursor: pointer;
+  border-radius: 8px;
+  border: 0.5px solid #888780;
+  background: transparent;
+  color: #1a1a18;
+  transition: background 0.15s;
+}
+.btn-main:hover { background: #f1efe8; }
+.btn-skip {
+  padding: 12px 18px; font-size: 13px;
+  cursor: pointer; border-radius: 8px;
+  border: 0.5px solid #d3d1c7;
+  background: transparent; color: #888780;
+}
+.btn-skip:hover { background: #f1efe8; }
+#summaryWrap { display: none; }
+.summary-title {
+  font-size: 18px; font-weight: 500;
+  color: #1a1a18; margin-bottom: 1.25rem;
+}
+.summary-block {
+  margin-bottom: 8px; padding: 12px 14px;
+  border: 0.5px solid #d3d1c7; border-radius: 8px;
+  display: flex; justify-content: space-between; align-items: center;
+}
+.summary-block-name { font-size: 13px; color: #444441; }
+.summary-block-stat { font-size: 13px; color: #888780; }
+.btn-reset {
+  margin-top: 1.25rem; width: 100%; padding: 12px;
+  font-size: 15px; font-weight: 500;
+  cursor: pointer; border-radius: 8px;
+  border: 0.5px solid #888780;
+  background: transparent; color: #1a1a18;
+}
+.btn-reset:hover { background: #f1efe8; }
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="block-bar" id="blockBar"></div>
+  <div class="block-label" id="blockLabel">&nbsp;</div>
+  <div class="block-name" id="blockName">&nbsp;</div>
+
+  <div class="phrase-card">
+    <div class="phrase-text idle" id="phraseText">Нажми старт чтобы начать</div>
+  </div>
+
+  <div class="timer-wrap">
+    <div class="timer-num" id="timerNum">15</div>
+    <div class="timer-sub" id="timerSub">секунд на фразу</div>
+  </div>
+
+  <div class="progress-row">
+    <div class="progress-dots" id="progressDots"></div>
+    <span class="progress-count" id="progressLabel"></span>
+  </div>
+
+  <div class="controls">
+    <button class="btn-main" id="btnMain" onclick="handleMain()">Старт</button>
+    <button class="btn-skip" id="btnSkip" onclick="handleSkip()" style="display:none">Пропустить →</button>
+  </div>
+</div>
+
+<div id="summaryWrap" style="max-width:560px;width:100%;margin:2rem auto;padding:0 1rem;">
+  <div class="summary-title">Эксперимент завершён</div>
+  <div id="summaryBlocks"></div>
+  <button class="btn-reset" onclick="resetAll()">Начать заново</button>
+</div>
+
+<script>
+const PAUSE = 15;
+const REST_PAUSE = 120;
+
+const BLOCKS = [
+  {
+    name: "Блок 1 — Разрушающие про отца",
+    sub: "очернение СП",
+    phrases: [
+      "Он нас бросил.",
+      "Ему было не до нас.",
+      "Он никогда не был рядом.",
+      "Он стух.",
+      "Он сломался.",
+      "Он слабый.",
+      "С ним всё равно ничего хорошего.",
+      "Он живёт в своём мире.",
+      "Он холодный человек.",
+      "Он не умеет любить.",
+      "Мне от него ничего не нужно.",
+      "Мы просто разные люди.",
+      "Я его отпустил.",
+      "Нам не о чём говорить.",
+      "Он уже не тот."
+    ]
+  },
+  {
+    name: "Пауза",
+    sub: "отдых 2 минуты",
+    phrases: ["Отдых. Дыши спокойно."],
+    isRest: true
+  },
+  {
+    name: "Блок 2 — Восстанавливающие про отца",
+    sub: "идентификация с СП",
+    phrases: [
+      "Он оставался собой.",
+      "Он не стал таким каким его хотели видеть.",
+      "Его гнали — он всё равно существовал.",
+      "На него гнали так же как гонят на меня.",
+      "Его делали виноватым за то что он просто существует.",
+      "Он не бросил — его вытеснили.",
+      "Он потерял меня не по своей воле.",
+      "Он тоже платил за это.",
+      "Я похож на него — и это не плохо.",
+      "То за что его гнали — это то за что гонят меня.",
+      "Мы оба неудобные для одного и того же человека.",
+      "Он держался там где я бы не смог.",
+      "Он знал что-то чего меня учили не знать.",
+      "Я его продолжение — не в смысле долга а в смысле природы.",
+      "Мне интересно как он через это прошёл."
+    ]
+  },
+  {
+    name: "Пауза",
+    sub: "отдых 2 минуты",
+    phrases: ["Отдых. Дыши спокойно."],
+    isRest: true
+  },
+  {
+    name: "Блок 3 — Контакт с отцом",
+    sub: "размораживание привязанности",
+    phrases: [
+      "Он был рад меня видеть.",
+      "Он не требовал от меня ничего взамен.",
+      "С ним можно было просто быть.",
+      "Он не делал меня виноватым.",
+      "Он принимал меня таким какой я есть.",
+      "Он радовался мне просто так.",
+      "Он хотел чтобы мне было хорошо — не чтобы я был удобным.",
+      "Он слушал.",
+      "Мне его не хватало — даже когда я этого не знал.",
+      "Я не знаю его историю до конца.",
+      "Мне интересно что он думал тогда.",
+      "Я хочу его знать.",
+      "Интересно как он сейчас."
+    ]
+  },
+  {
+    name: "Пауза",
+    sub: "отдых 2 минуты",
+    phrases: ["Отдых. Дыши спокойно."],
+    isRest: true
+  },
+  {
+    name: "Блок 4 — Деидеализация мамы",
+    sub: "холодная точная атрибуция",
+    phrases: [
+      "Ей было важно чтобы я был удобным.",
+      "Она боялась когда я был собой.",
+      "Её любовь была условной.",
+      "Она не радовалась мне — она радовалась когда я соответствовал.",
+      "Мне приходилось зарабатывать её хорошее настроение.",
+      "С ней я всегда был немного виноват.",
+      "Она не интересовалась мной — она интересовалась тем соответствую ли я.",
+      "Её интересовало как я выгляжу на её фоне.",
+      "Она обижалась когда я был собой.",
+      "Она считала что я ей должен.",
+      "Её недовольство было инструментом.",
+      "Она делала что умела.",
+      "Она была напугана.",
+      "Она тоже платила за это.",
+      "Мне не нужно её одобрение чтобы быть собой."
+    ]
+  }
+];
+
+let blockIdx = 0;
+let phraseIdx = 0;
+let timer = null;
+let secondsLeft = 0;
+let running = false;
+let paused = false;
+let startTime = null;
+
+function getActiveBlocks() {
+  return BLOCKS.filter(b => !b.isRest);
+}
+
+function renderBlockBar() {
+  const bar = document.getElementById('blockBar');
+  bar.innerHTML = '';
+  BLOCKS.forEach((b, i) => {
+    if (b.isRest) return;
+    const pip = document.createElement('div');
+    pip.className = 'block-pip';
+    if (i < blockIdx) pip.classList.add('done');
+    else if (i === blockIdx) pip.classList.add('active');
+    bar.appendChild(pip);
+  });
+}
+
+function renderDots() {
+  const block = BLOCKS[blockIdx];
+  const dots = document.getElementById('progressDots');
+  dots.innerHTML = '';
+  block.phrases.forEach((_, i) => {
+    const d = document.createElement('div');
+    d.className = 'dot';
+    if (i < phraseIdx) d.classList.add('done');
+    else if (i === phraseIdx) d.classList.add('active');
+    dots.appendChild(d);
+  });
+  document.getElementById('progressLabel').textContent =
+    block.isRest ? '' : (phraseIdx + 1) + ' / ' + block.phrases.length;
+}
+
+function showPhrase() {
+  const block = BLOCKS[blockIdx];
+  const phrase = block.phrases[phraseIdx];
+  const el = document.getElementById('phraseText');
+  el.textContent = phrase;
+  el.className = 'phrase-text' + (block.isRest ? ' rest' : '');
+
+  const activeIdx = getActiveBlocks().indexOf(block);
+  if (block.isRest) {
+    document.getElementById('blockLabel').textContent = 'Отдых';
+    document.getElementById('blockName').textContent = block.sub;
+  } else {
+    document.getElementById('blockLabel').textContent =
+      'Блок ' + (activeIdx + 1) + ' из ' + getActiveBlocks().length;
+    document.getElementById('blockName').textContent =
+      block.name + ' — ' + block.sub;
+  }
+  renderDots();
+  renderBlockBar();
+}
+
+function startTimer(secs) {
+  secondsLeft = secs;
+  updateTimerDisplay();
+  if (timer) clearInterval(timer);
+  timer = setInterval(() => {
+    secondsLeft--;
+    updateTimerDisplay();
+    if (secondsLeft <= 0) {
+      clearInterval(timer);
+      advance();
+    }
+  }, 1000);
+}
+
+function updateTimerDisplay() {
+  const el = document.getElementById('timerNum');
+  const sub = document.getElementById('timerSub');
+  if (secondsLeft > 60) {
+    const m = Math.floor(secondsLeft / 60);
+    const s = secondsLeft % 60;
+    el.textContent = m + ':' + (s < 10 ? '0' : '') + s;
+    sub.textContent = 'отдых';
+  } else {
+    el.textContent = secondsLeft;
+    const block = BLOCKS[blockIdx];
+    sub.textContent = block && block.isRest ? 'отдых' : 'секунд';
+  }
+}
+
+function advance() {
+  const block = BLOCKS[blockIdx];
+  phraseIdx++;
+  if (phraseIdx >= block.phrases.length) {
+    phraseIdx = 0;
+    blockIdx++;
+    if (blockIdx >= BLOCKS.length) {
+      finish();
+      return;
+    }
+  }
+  showPhrase();
+  const isRest = BLOCKS[blockIdx].isRest;
+  startTimer(isRest ? REST_PAUSE : PAUSE);
+}
+
+function handleMain() {
+  if (!running && !paused) {
+    running = true;
+    startTime = Date.now();
+    document.getElementById('btnMain').textContent = 'Пауза';
+    document.getElementById('btnSkip').style.display = '';
+    showPhrase();
+    const isRest = BLOCKS[blockIdx].isRest;
+    startTimer(isRest ? REST_PAUSE : PAUSE);
+  } else if (running) {
+    if (timer) { clearInterval(timer); timer = null; }
+    running = false;
+    paused = true;
+    document.getElementById('btnMain').textContent = 'Продолжить';
+  } else if (paused) {
+    running = true;
+    paused = false;
+    document.getElementById('btnMain').textContent = 'Пауза';
+    startTimer(secondsLeft);
+  }
+}
+
+function handleSkip() {
+  if (!running) return;
+  if (timer) clearInterval(timer);
+  advance();
+}
+
+function finish() {
+  running = false;
+  paused = false;
+  if (timer) clearInterval(timer);
+  document.getElementById('app').style.display = 'none';
+  document.getElementById('summaryWrap').style.display = '';
+  const total = Math.round((Date.now() - startTime) / 1000);
+  const mins = Math.floor(total / 60);
+  const secs = total % 60;
+  let html = '';
+  getActiveBlocks().forEach(b => {
+    html += '<div class="summary-block"><span class="summary-block-name">' +
+      b.name + '</span><span class="summary-block-stat">' +
+      b.phrases.length + ' фраз</span></div>';
+  });
+  html += '<div class="summary-block"><span class="summary-block-name">Общее время</span><span class="summary-block-stat">' +
+    mins + ' мин ' + secs + ' сек</span></div>';
+  document.getElementById('summaryBlocks').innerHTML = html;
+}
+
+function resetAll() {
+  blockIdx = 0; phraseIdx = 0;
+  running = false; paused = false;
+  if (timer) clearInterval(timer);
+  document.getElementById('summaryWrap').style.display = 'none';
+  document.getElementById('app').style.display = '';
+  const el = document.getElementById('phraseText');
+  el.textContent = 'Нажми старт чтобы начать';
+  el.className = 'phrase-text idle';
+  document.getElementById('blockLabel').innerHTML = '&nbsp;';
+  document.getElementById('blockName').innerHTML = '&nbsp;';
+  document.getElementById('timerNum').textContent = '15';
+  document.getElementById('timerSub').textContent = 'секунд на фразу';
+  document.getElementById('progressDots').innerHTML = '';
+  document.getElementById('progressLabel').textContent = '';
+  document.getElementById('btnMain').textContent = 'Старт';
+  document.getElementById('btnSkip').style.display = 'none';
+  renderBlockBar();
+}
+
+renderBlockBar();
+</script>
+</body>
+</html>
